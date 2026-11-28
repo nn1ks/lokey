@@ -5,12 +5,10 @@
 }
 
 .heading {
-  font-family: "Libre Baskerville", serif;
+  font-family: "Petrona", serif;
   font-weight: 400;
-  font-style: italic;
   font-size: var(--text-4xl);
   line-height: 1.2;
-  word-spacing: 0.15rem;
 }
 
 .headingButtons .primaryButton,
@@ -98,15 +96,12 @@
 }
 
 .featureTitle {
-  font-family: "Libre Baskerville", serif;
-  font-size: var(--text-2xl);
+  font-family: "Petrona", serif;
+  font-size: var(--text-3xl);
   font-weight: 400;
-  font-style: italic;
   color: var(--color-fd-foreground);
   margin-bottom: 12px;
   line-height: 1.2;
-  letter-spacing: 0;
-  word-spacing: 0.05em;
   width: calc(100% - 90px);
 }
 
@@ -194,7 +189,7 @@
   }
 
   .featureTitle {
-    font-size: var(--text-3xl);
+    font-size: 2rem;
     width: 100%;
   }
 

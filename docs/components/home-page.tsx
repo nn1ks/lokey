@@ -173,12 +173,12 @@ const exampleCode = `#![no_main]
 
 use embassy_executor::Spawner;
 use lokey::Context;
-use lokey_device_foo::{Foo, DefaultState};
-use lokey_keyboard::{Key, Scanner, layout};
+use lokey_device_foo::{DefaultState, Foo, NUM_KEYS};
+use lokey_keyboard::{Key, MatrixConfig, Scanner, layout};
 
 #[lokey::device]
 async fn main(context: Context<Foo, DefaultState>, spawner: Spawner) {
-    let scanner = Scanner::new();
+    let scanner = Scanner::<MatrixConfig, NUM_KEYS>::new();
     let layout = layout!([Key::A, Key::B, Key::C]);
     context.enable_all((scanner, layout)).await;
 }`;
@@ -191,15 +191,15 @@ export default function HomePage() {
       <section className="grid grid-cols-1 items-center gap-12 text-left lg:gap-16 xl:gap-48 lg:grid-cols-[minmax(0,1fr)_280px]">
         <div>
           <h1 className={`${styles.heading} max-w-4xl text-fd-foreground`}>
-            <span className="heading-name">
+            <span>
               <AnimatedTitle>Lokey</AnimatedTitle>
             </span>
-            <span className="heading-text">
+            <span className="text-fd-muted-foreground">
               {" "}
               — A firmware framework for input devices
             </span>
           </h1>
-          <p className="mt-4 max-w-2xl text-lg leading-8 font-medium text-fd-muted-foreground sm:text-2xl sm:mt-6">
+          <p className="mt-4 max-w-2xl text-xl leading-8 italic text-fd-foreground sm:text-2xl sm:mt-6">
             Easily create modular firmware for keyboards, mice, MIDI
             controllers, and more.
           </p>
@@ -210,14 +210,14 @@ export default function HomePage() {
             alt="Lokey logo"
             width={180}
             height={180}
-            className="h-28 w-28 dark:hidden lg:h-45 lg:w-45"
+            className="h-24 w-24 dark:hidden lg:h-45 lg:w-45"
           />
           <Image
             src="/logo-white-thin.svg"
             alt=""
             width={180}
             height={180}
-            className="hidden h-28 w-28 dark:block lg:h-45 lg:w-45"
+            className="hidden h-24 w-24 dark:block lg:h-45 lg:w-45"
           />
         </div>
       </section>

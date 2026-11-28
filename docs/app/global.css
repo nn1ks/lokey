@@ -3,21 +3,19 @@
 @import "fumadocs-ui/css/preset.css";
 
 @font-face {
-  font-family: "Libre Baskerville";
+  font-family: "Petrona";
   font-style: normal;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src: url("/fonts/Libre_Baskerville/LibreBaskerville-Regular.ttf")
-    format("truetype");
+  src: url("/fonts/Petrona/Petrona.ttf") format("truetype");
 }
 
 @font-face {
-  font-family: "Libre Baskerville";
+  font-family: "Petrona";
   font-style: italic;
-  font-weight: 400;
+  font-weight: 100 900;
   font-display: swap;
-  src: url("/fonts/Libre_Baskerville/LibreBaskerville-Italic.ttf")
-    format("truetype");
+  src: url("/fonts/Petrona/Petrona-Italic.ttf") format("truetype");
 }
 
 html {
