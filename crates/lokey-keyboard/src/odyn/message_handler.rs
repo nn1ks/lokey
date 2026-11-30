@@ -338,12 +338,7 @@ impl<'a, NumKeys: ArrayLength, A: ActionAllocator> OdynMessageHandler<'a, NumKey
         }
 
         // Send one entry per response, marking the last one as final.
-        loop {
-            let (entry_id, action_type) = match current {
-                Some(v) => v,
-                None => break,
-            };
-
+        while let Some((entry_id, action_type)) = current {
             let next = match cursor.next().await {
                 Ok(v) => v,
                 Err(e) => {
@@ -679,7 +674,7 @@ impl<'a, NumKeys: ArrayLength, A: ActionAllocator> OdynMessageHandler<'a, NumKey
                 }
             };
             if entries_to_write
-                .try_push((entry_id, action_id, &payload[..]))
+                .try_push((entry_id, action_id, payload))
                 .is_err()
             {
                 error!("Too many action entries in request");
@@ -716,7 +711,7 @@ impl<'a, NumKeys: ArrayLength, A: ActionAllocator> OdynMessageHandler<'a, NumKey
             }
             for (entry_id, _, payload) in &entries_to_write {
                 let key = build_action_entry_key(*entry_id);
-                if let Err(e) = write_transaction.write_raw(&key, *payload).await {
+                if let Err(e) = write_transaction.write_raw(&key, payload).await {
                     #[cfg(feature = "defmt")]
                     let e = defmt::Debug2Format(&e);
                     error!("Failed to write action entry payload {}: {}", entry_id, e);
@@ -740,13 +735,13 @@ impl<'a, NumKeys: ArrayLength, A: ActionAllocator> OdynMessageHandler<'a, NumKey
             let entry_id = entry.get_entry_id();
             for key_index in 0..NumKeys::USIZE {
                 let cell = &self.root_action_entries[key_index];
-                if cell.is_pressed() || cell.contains_entry(entry_id) {
-                    if let Err(e) = self.rebuild_root(key_index, storage).await {
-                        #[cfg(feature = "defmt")]
-                        let e = defmt::Debug2Format(&e);
-                        error!("Failed to rebuild root action {}: {}", key_index, e);
-                        // TODO: send error message
-                    }
+                if (cell.is_pressed() || cell.contains_entry(entry_id))
+                    && let Err(e) = self.rebuild_root(key_index, storage).await
+                {
+                    #[cfg(feature = "defmt")]
+                    let e = defmt::Debug2Format(&e);
+                    error!("Failed to rebuild root action {}: {}", key_index, e);
+                    // TODO: send error message
                 }
             }
         }
