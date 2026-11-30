@@ -5,6 +5,8 @@ use lokey::{AnyState, Component, Context, Device};
 
 pub struct OdynCore {
     pub device_id: u32,
+    pub device_name: &'static str,
+    pub device_type: protocol::DeviceType,
 }
 
 impl Component for OdynCore {}
@@ -87,8 +89,11 @@ impl OdynCore {
                         protocol::get_device_capabilities_response::Owned,
                         MAX_PAYLOAD_SIZE,
                     >(|builder| {
-                        builder.set_device_id(self.device_id);
                         builder.set_max_payload_size(MAX_PAYLOAD_SIZE as u32);
+                        builder.set_device_id(self.device_id);
+                        builder.set_device_name(self.device_name);
+                        builder.set_device_type(self.device_type);
+                        Ok(())
                     }) {
                         Ok(v) => v,
                         Err(e) => {
