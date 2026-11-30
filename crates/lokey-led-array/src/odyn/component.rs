@@ -92,6 +92,7 @@ impl<const NUM_LEDS: usize, Hooks: OdynHookBundle> OdynLedArray<NUM_LEDS, Hooks>
             MAX_PAYLOAD_SIZE,
         >(|v| {
             v.set_hooks(bitmask.value);
+            Ok(())
         });
         let response = match response_result {
             Ok(v) => v,
@@ -153,6 +154,7 @@ impl<const NUM_LEDS: usize, Hooks: OdynHookBundle> OdynLedArray<NUM_LEDS, Hooks>
             MAX_PAYLOAD_SIZE,
         >(|v| {
             v.set_hooks(bitmask.value);
+            Ok(())
         });
         let response = match response_result {
             Ok(v) => v,
@@ -213,7 +215,7 @@ impl<const NUM_LEDS: usize, Hooks: OdynHookBundle> OdynLedArray<NUM_LEDS, Hooks>
         let response = match lokey_odyn::encode::<
             lokey_odyn::protocol::success_response::Owned,
             MAX_PAYLOAD_SIZE,
-        >(|_| {})
+        >(|_| Ok(()))
         {
             Ok(v) => v,
             Err(e) => {
