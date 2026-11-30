@@ -73,7 +73,7 @@ The `editor/` directory contains the source code of the Lokey Editor web app, wh
 
 ![Crate architecture graph](assets/architecture-graph.png)
 
-The graph is an architecture-level view of the workspace dependencies.
+The graph is an architecture-level view of the workspace dependencies. Related crates are grouped together to make the graph more readable.
 
 - Solid line: required dependency
 - Dotted line: optional/feature dependency
@@ -156,10 +156,14 @@ Use `npm run build` for a production build.
 
 - If a change only affects one crate (see crates in [crates/](/crates/)), prefix the commit message with `<crate-name>:`
   - Example: `lokey-keyboard: Add HoldTap action`
+- If a change only affects examples (see [examples/](/examples/)), prefix the commit message with `examples:`
+  - Example: `examples: Update example xyz`
 - If a change only affects Lokey Editor (see [editor/](/editor/)), prefix the commit message with `editor:`
   - Example: `editor: Add support for device xyz`
 - If a change only affects the documentation website (see [docs/](/docs/)), prefix the commit message with `docs:`
   - Example: `docs: Fix broken link in troubleshooting page`
+- If a change only affects the CI fiels (see [.github/workflows](/.github/workflows/)), prefix the commit message with `ci:`
+  - Example: `ci: Add job for lokey-midi`
 - Otherwise, don't add a prefix to the commit message
 
 ## License
