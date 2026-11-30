@@ -50,6 +50,10 @@ impl Device for KeyboardLeft {
     type ExternalTransport = lokey_ble::external::Transport<Nrf, KeyboardReport, NoMessage>;
     type InternalTransport = internal::empty::Transport<Nrf>;
 
+    fn mcu_config() -> <Self::Mcu as lokey::Mcu>::Config {
+        Default::default()
+    }
+
     fn storage_config() -> Self::StorageConfig {
         DefaultStorageConfig {
             flash_page_range: 0xF0..0x100,
@@ -220,6 +224,10 @@ impl Device for KeyboardRight {
     type ExternalTransport = external::empty::Transport<Nrf>;
     type InternalTransport = internal::empty::Transport<Nrf>;
     // type InternalTransport = internal::ble::Transport<Nrf>;
+
+    fn mcu_config() -> <Self::Mcu as lokey::Mcu>::Config {
+        Default::default()
+    }
 
     fn storage_config() -> Self::StorageConfig {
         DefaultStorageConfig {

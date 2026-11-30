@@ -35,6 +35,10 @@ impl Device for KeyboardLeft {
     type ExternalTransport = lokey_usb::external::Transport<Rp, KeyboardReport, NoMessage>;
     type InternalTransport = internal::empty::Transport<Rp>;
 
+    fn mcu_config() -> <Self::Mcu as lokey::Mcu>::Config {
+        Default::default()
+    }
+
     fn storage_config() -> Self::StorageConfig {
         DefaultStorageConfig {
             flash_page_range: 0x0..0x10,
