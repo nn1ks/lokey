@@ -298,3 +298,119 @@ fn read_all_on_empty_storage_returns_nothing() {
     let storage = new_storage();
     assert_eq!(read_all::<Counter>(&storage), vec![]);
 }
+
+#[test]
+fn read_raw_returns_value_bytes() {
+    let storage = new_storage();
+    write_all(&storage, [(1u8, Counter(42))]);
+
+    block_on(async {
+        let rx = storage.read_transaction().await;
+        let key = entry_tag::<Counter>(1);
+        let mut value = [0u8; 4];
+        let len = rx.read_raw(key.as_slice(), &mut value).await.unwrap();
+        assert_eq!(len, 4);
+        assert_eq!(u32::from_le_bytes(value), 42);
+    });
+}
+
+#[test]
+fn read_raw_missing_key_returns_key_not_found() {
+    let storage = new_storage();
+
+    block_on(async {
+        let rx = storage.read_transaction().await;
+        let key = entry_tag::<Counter>(1);
+        let mut value = [0u8; 4];
+        assert_eq!(
+            rx.read_raw(key.as_slice(), &mut value).await,
+            Err(ekv::ReadError::KeyNotFound)
+        );
+    });
+}
+
+#[test]
+fn write_raw_then_read_raw_roundtrip() {
+    let storage = new_storage();
+    let key = entry_tag::<Counter>(1);
+    let value = Counter(42).to_bytes();
+
+    block_on(async {
+        let mut tx = storage.write_transaction().await;
+        tx.write_raw(key.as_slice(), value.as_slice())
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+    });
+
+    block_on(async {
+        let rx = storage.read_transaction().await;
+        let mut buf = [0u8; 4];
+        let len = rx.read_raw(key.as_slice(), &mut buf).await.unwrap();
+        assert_eq!(len, 4);
+        assert_eq!(buf.as_slice(), value.as_slice());
+    });
+
+    // A raw write is visible through the typed API as well.
+    assert_eq!(read::<Counter>(&storage, 1).unwrap(), Counter(42));
+}
+
+#[test]
+fn delete_raw_removes_key() {
+    let storage = new_storage();
+    let key = entry_tag::<Counter>(1);
+    let value = Counter(42).to_bytes();
+
+    block_on(async {
+        let mut tx = storage.write_transaction().await;
+        tx.write_raw(key.as_slice(), value.as_slice())
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+    });
+
+    block_on(async {
+        let mut tx = storage.write_transaction().await;
+        tx.delete_raw(key.as_slice()).await.unwrap();
+        tx.commit().await.unwrap();
+    });
+
+    block_on(async {
+        let rx = storage.read_transaction().await;
+        let mut buf = [0u8; 4];
+        assert_eq!(
+            rx.read_raw(key.as_slice(), &mut buf).await,
+            Err(ekv::ReadError::KeyNotFound)
+        );
+    });
+}
+
+#[test]
+fn read_range_raw_returns_raw_entries() {
+    let storage = new_storage();
+    write_all(&storage, [(1u8, Counter(10)), (2u8, Counter(20))]);
+    // Sorts after `Counter`'s keys, so it must not show up in the range.
+    write_all(&storage, [(0u64, Setting(30))]);
+
+    block_on(async {
+        let rx = storage.read_transaction().await;
+        let start = Counter::BASE_TAG;
+        let end = base_tag_end(Counter::BASE_TAG);
+        let mut cursor = rx
+            .read_range_raw(start.as_slice()..end.as_slice())
+            .await
+            .unwrap();
+        let mut key = [0u8; 16];
+        let mut value = [0u8; 16];
+        let mut entries = Vec::new();
+        while let Some((key_len, value_len)) = cursor.next(&mut key, &mut value).await.unwrap() {
+            entries.push((key[..key_len].to_vec(), value[..value_len].to_vec()));
+        }
+
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].0.as_slice(), entry_tag::<Counter>(1).as_slice());
+        assert_eq!(entries[0].1.as_slice(), Counter(10).to_bytes().as_slice());
+        assert_eq!(entries[1].0.as_slice(), entry_tag::<Counter>(2).as_slice());
+        assert_eq!(entries[1].1.as_slice(), Counter(20).to_bytes().as_slice());
+    });
+}

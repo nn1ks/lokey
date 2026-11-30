@@ -20,6 +20,7 @@ mod test;
 use crate::util::{error, info, warn};
 use crate::{Device, McuCreator};
 use core::marker::PhantomData;
+use core::ops::RangeBounds;
 pub use default::{
     DefaultReadTransaction, DefaultStorage, DefaultStorageConfig, DefaultWriteTransaction,
 };
@@ -187,6 +188,35 @@ pub trait ReadTransaction<'a> {
     >
     where
         'a: 'b;
+
+    /// Reads the raw value for the given raw key from the database.
+    ///
+    /// The value is written to the start of `value`, and its length is returned.
+    fn read_raw(
+        &self,
+        key: &[u8],
+        value: &mut [u8],
+    ) -> impl Future<Output = Result<usize, ekv::ReadError<<Self::Flash as Flash>::Error>>>;
+
+    /// Returns a cursor over the raw key/value pairs in the given key range.
+    ///
+    /// The cursor returns the keys in lexicographically ascending order.
+    #[allow(clippy::type_complexity)]
+    fn read_range_raw<'b>(
+        &'b self,
+        range: impl RangeBounds<&'b [u8]>,
+    ) -> impl Future<
+        Output = Result<
+            ekv::Cursor<
+                'b,
+                Self::Flash,
+                embassy_sync_0_6::blocking_mutex::raw::CriticalSectionRawMutex,
+            >,
+            ekv::ReadError<<Self::Flash as Flash>::Error>,
+        >,
+    >
+    where
+        'a: 'b;
 }
 
 /// In-progress write transaction.
@@ -209,6 +239,23 @@ pub trait WriteTransaction<'a> {
     fn delete<E: Entry>(
         &mut self,
         tag_param: E::TagParam,
+    ) -> impl Future<Output = Result<(), ekv::WriteError<<Self::Flash as Flash>::Error>>>;
+
+    /// Writes a raw key/value pair to the database.
+    ///
+    /// If a value with the same key was already present, the previous value is overwritten.
+    fn write_raw(
+        &mut self,
+        key: &[u8],
+        value: &[u8],
+    ) -> impl Future<Output = Result<(), ekv::WriteError<<Self::Flash as Flash>::Error>>>;
+
+    /// Deletes a raw key from the database.
+    ///
+    /// If no value with the same key was present, this is a no-op.
+    fn delete_raw(
+        &mut self,
+        key: &[u8],
     ) -> impl Future<Output = Result<(), ekv::WriteError<<Self::Flash as Flash>::Error>>>;
 
     /// Commit the transaction.

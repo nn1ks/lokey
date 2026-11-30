@@ -1,5 +1,6 @@
 use crate::storage::flash::EmptyFlash;
 use crate::storage::{Entry, ReadTransaction, Storage, ValueDeserializeError, WriteTransaction};
+use core::ops::RangeBounds;
 use ekv::flash::Flash;
 
 /// Configuration for [`EmptyStorage`].
@@ -55,6 +56,31 @@ impl<'a> ReadTransaction<'a> for EmptyReadTransaction {
     {
         Err(ekv::ReadError::KeyNotFound)
     }
+
+    async fn read_raw(
+        &self,
+        _: &[u8],
+        _: &mut [u8],
+    ) -> Result<usize, ekv::ReadError<<Self::Flash as Flash>::Error>> {
+        Err(ekv::ReadError::KeyNotFound)
+    }
+
+    async fn read_range_raw<'b>(
+        &'b self,
+        _: impl RangeBounds<&'b [u8]>,
+    ) -> Result<
+        ekv::Cursor<
+            'b,
+            Self::Flash,
+            embassy_sync_0_6::blocking_mutex::raw::CriticalSectionRawMutex,
+        >,
+        ekv::ReadError<<Self::Flash as Flash>::Error>,
+    >
+    where
+        'a: 'b,
+    {
+        Err(ekv::ReadError::KeyNotFound)
+    }
 }
 
 /// Write transaction of [`EmptyStorage`].
@@ -74,6 +100,21 @@ impl<'a> WriteTransaction<'a> for EmptyWriteTransaction {
     async fn delete<E: Entry>(
         &mut self,
         _: E::TagParam,
+    ) -> Result<(), ekv::WriteError<<Self::Flash as Flash>::Error>> {
+        Ok(())
+    }
+
+    async fn write_raw(
+        &mut self,
+        _: &[u8],
+        _: &[u8],
+    ) -> Result<(), ekv::WriteError<<Self::Flash as Flash>::Error>> {
+        Ok(())
+    }
+
+    async fn delete_raw(
+        &mut self,
+        _: &[u8],
     ) -> Result<(), ekv::WriteError<<Self::Flash as Flash>::Error>> {
         Ok(())
     }

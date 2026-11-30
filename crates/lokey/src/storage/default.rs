@@ -4,7 +4,7 @@ use crate::storage::{
     entry_tag,
 };
 use core::marker::PhantomData;
-use core::ops::Range;
+use core::ops::{Range, RangeBounds};
 use ekv::Database;
 use ekv::flash::Flash;
 use generic_array::GenericArray;
@@ -136,6 +136,31 @@ impl<'a, F: Flash + 'a> ReadTransaction<'a> for DefaultReadTransaction<'a, F> {
             phantom: PhantomData,
         })
     }
+
+    async fn read_raw(
+        &self,
+        key: &[u8],
+        value: &mut [u8],
+    ) -> Result<usize, ekv::ReadError<<Self::Flash as Flash>::Error>> {
+        self.inner.read(key, value).await
+    }
+
+    async fn read_range_raw<'b>(
+        &'b self,
+        range: impl RangeBounds<&'b [u8]>,
+    ) -> Result<
+        ekv::Cursor<
+            'b,
+            Self::Flash,
+            embassy_sync_0_6::blocking_mutex::raw::CriticalSectionRawMutex,
+        >,
+        ekv::ReadError<<Self::Flash as Flash>::Error>,
+    >
+    where
+        'a: 'b,
+    {
+        Ok(self.inner.read_range(range).await?)
+    }
 }
 
 /// Write transaction of [`DefaultStorage`].
@@ -166,6 +191,21 @@ impl<'a, F: Flash + 'a> WriteTransaction<'a> for DefaultWriteTransaction<'a, F> 
     ) -> Result<(), ekv::WriteError<<Self::Flash as Flash>::Error>> {
         let key = entry_tag::<E>(tag_param);
         self.inner.delete(&key).await
+    }
+
+    async fn write_raw(
+        &mut self,
+        key: &[u8],
+        value: &[u8],
+    ) -> Result<(), ekv::WriteError<<Self::Flash as Flash>::Error>> {
+        self.inner.write(key, value).await
+    }
+
+    async fn delete_raw(
+        &mut self,
+        key: &[u8],
+    ) -> Result<(), ekv::WriteError<<Self::Flash as Flash>::Error>> {
+        self.inner.delete(key).await
     }
 
     async fn commit(self) -> Result<(), ekv::CommitError<<Self::Flash as Flash>::Error>> {
