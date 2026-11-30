@@ -24,9 +24,6 @@ defmt = [
     "lokey-odyn?/defmt",
 ]
 
-## Enables the [`OdynLedArray`] component for dynamically configuration via odyn.
-odyn = ["dep:lokey-led-array-odyn", "dep:lokey-odyn"]
-
 ## Enables hooks for the external Bluetooth Low Energy (BLE) transport.
 ble = ["dep:lokey-ble"]
 
@@ -35,6 +32,9 @@ pwm-nrf52840 = [
   "dep:embassy-nrf",
   "embassy-nrf/nrf52840",
 ]
+
+## Enables the [`OdynLedArray`] component for dynamic configuration via odyn.
+odyn = ["dep:lokey-led-array-odyn", "dep:lokey-odyn"]
 
 [dependencies]
 arrayvec = { version = "0.7.6", default-features = false }
