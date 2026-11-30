@@ -1,4 +1,4 @@
-use enumset::EnumSetType;
+use enumset::{EnumSet, EnumSetType};
 
 #[derive(Debug, EnumSetType)]
 #[cfg_attr(feature = "defmt", derive(defmt::Format))]
@@ -214,6 +214,28 @@ pub enum HidReportByte {
 }
 
 impl Key {
+    /// Returns the key for a HID usage code.
+    pub fn from_hid_usage(usage: u16) -> Option<Self> {
+        let modifier = match usage {
+            0xe0 => Some(Key::LControl),
+            0xe1 => Some(Key::LShift),
+            0xe2 => Some(Key::LAlt),
+            0xe3 => Some(Key::LGui),
+            0xe4 => Some(Key::RControl),
+            0xe5 => Some(Key::RShift),
+            0xe6 => Some(Key::RAlt),
+            0xe7 => Some(Key::RGui),
+            _ => None,
+        };
+        if modifier.is_some() {
+            return modifier;
+        }
+        let usage = u8::try_from(usage).ok()?;
+        EnumSet::<Key>::all().into_iter().find(
+            |key| matches!(key.to_hid_report_byte(), HidReportByte::Key(code) if code == usage),
+        )
+    }
+
     pub fn is_modifier(&self) -> bool {
         use Key::*;
         matches!(
@@ -428,5 +450,21 @@ impl Key {
             Key::KpDecimal => HidReportByte::Key(0xdc),
             Key::KpHexadecimal => HidReportByte::Key(0xdd),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn from_hid_usage_maps_keys_and_modifiers() {
+        assert_eq!(Key::from_hid_usage(0x04), Some(Key::A));
+        assert_eq!(Key::from_hid_usage(0x1d), Some(Key::Z));
+        assert_eq!(Key::from_hid_usage(0xdd), Some(Key::KpHexadecimal));
+        assert_eq!(Key::from_hid_usage(0xe0), Some(Key::LControl));
+        assert_eq!(Key::from_hid_usage(0xe7), Some(Key::RGui));
+        assert_eq!(Key::from_hid_usage(0x00), None);
+        assert_eq!(Key::from_hid_usage(0x100), None);
     }
 }

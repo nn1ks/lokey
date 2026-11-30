@@ -2,6 +2,13 @@
 //!
 #![doc = document_features::document_features!(feature_label = r#"<span class="stab portability"><code>{feature}</code></span>"#)]
 //!
+//! #### Resource configuration
+//!
+//! - <span class="stab portability"><code>odyn-allocator-pool-size-*</code></span>
+//!   — Sets the size of the allocator pool for [`OdynLayout`] in bytes where `*` must be one of
+//!   the following values: `8k`, `16k`, `32k`, `48k`, `64k`.
+//!   If multiple instances of this feature are enabled, the enabled feature with the highest
+//!   value will be used.
 
 #![no_std]
 #![cfg_attr(docsrs, feature(doc_cfg))]
@@ -14,9 +21,12 @@ mod direct_pins;
 mod key;
 mod key_override;
 mod matrix;
+#[cfg(feature = "odyn")]
+pub mod odyn;
 pub mod switch;
 #[cfg(feature = "usb")]
 pub mod usb;
+mod util;
 
 use action::InvalidChildActionIndex;
 pub use action::{Action, ActionContainer};
@@ -97,6 +107,8 @@ pub use lokey_keyboard_macros::layout;
 #[doc(hidden)]
 pub use lokey_layer; // Re-exported for use in the `layout!` macro.
 pub use matrix::{Matrix, MatrixConfig};
+#[cfg(feature = "odyn")]
+pub use odyn::OdynLayout;
 #[doc(hidden)]
 pub use typenum; // Re-exported for use in the `layout!` macro.
 
