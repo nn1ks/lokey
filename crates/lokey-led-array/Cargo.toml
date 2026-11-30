@@ -20,7 +20,8 @@ defmt = [
     "embassy-sync/defmt",
     "embassy-time/defmt",
     "lokey/defmt",
-    "lokey-ble?/defmt"
+    "lokey-ble?/defmt",
+    "lokey-odyn?/defmt",
 ]
 
 ## Enables the [`OdynLedArray`] component for dynamically configuration via odyn.
