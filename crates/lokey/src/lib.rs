@@ -194,6 +194,7 @@ pub use lokey_macros::State;
 /// #     type StorageConfig = lokey::storage::EmptyStorageConfig;
 /// #     type ExternalTransport = lokey::external::empty::Transport<lokey::DummyMcu>;
 /// #     type InternalTransport = lokey::internal::empty::Transport<lokey::DummyMcu>;
+/// #     fn mcu_config() {}
 /// #     fn storage_config() -> Self::StorageConfig { lokey::storage::EmptyStorageConfig }
 /// #     fn external_transport_config() -> <Self::ExternalTransport as lokey::external::Transport>::Config {
 /// #         lokey::external::empty::TransportConfig
@@ -225,6 +226,7 @@ pub use lokey_macros::State;
 /// #     type StorageConfig = lokey::storage::EmptyStorageConfig;
 /// #     type ExternalTransport = lokey::external::empty::Transport<lokey::DummyMcu>;
 /// #     type InternalTransport = lokey::internal::empty::Transport<lokey::DummyMcu>;
+/// #     fn mcu_config() {}
 /// #     fn storage_config() -> Self::StorageConfig { lokey::storage::EmptyStorageConfig }
 /// #     fn external_transport_config() -> <Self::ExternalTransport as lokey::external::Transport>::Config {
 /// #         lokey::external::empty::TransportConfig
@@ -416,21 +418,17 @@ pub trait Device: Sized {
     /// Storage configuration used by this device.
     type StorageConfig: 'static;
 
-    /// Returns the MCU configuration used during device initialization.
-    ///
-    /// The default implementation returns [`Default::default`].
-    fn mcu_config() -> <Self::Mcu as mcu::Mcu>::Config {
-        Default::default()
-    }
-
-    /// Returns the storage configuration used during device initialization.
-    fn storage_config() -> Self::StorageConfig;
-
     /// External transport implementation.
     type ExternalTransport: external::Transport<Mcu = Self::Mcu>;
 
     /// Internal transport implementation.
     type InternalTransport: internal::Transport<Mcu = Self::Mcu>;
+
+    /// Returns the MCU configuration used during device initialization.
+    fn mcu_config() -> <Self::Mcu as mcu::Mcu>::Config;
+
+    /// Returns the storage configuration used during device initialization.
+    fn storage_config() -> Self::StorageConfig;
 
     /// Returns the configuration used to initialize [`Self::ExternalTransport`].
     fn external_transport_config() -> <Self::ExternalTransport as external::Transport>::Config;

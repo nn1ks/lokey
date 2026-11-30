@@ -31,7 +31,7 @@ pub trait McuCreator<StorageConfig>: Mcu {
 /// This trait encapsulates Microcontroller-specific setup and background execution.
 pub trait Mcu: Any {
     /// The configuration for this MCU.
-    type Config: Default;
+    type Config;
 
     /// Runs MCU-specific tasks.
     ///
