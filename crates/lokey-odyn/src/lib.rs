@@ -51,6 +51,7 @@ impl Message {
             builder.set_sequence_number(self.sequence_number);
             builder.set_id(self.id);
             builder.set_payload(&self.payload);
+            Ok(())
         })
     }
 
@@ -70,6 +71,7 @@ impl Message {
     pub fn error_response(sequence_number: u32, error_code: u32) -> capnp::Result<Self> {
         let response = encode::<protocol::error_response::Owned, MAX_PAYLOAD_SIZE>(|builder| {
             builder.set_code(error_code);
+            Ok(())
         })?;
         Ok(Self {
             sequence_number,
@@ -90,7 +92,7 @@ impl<const N: usize> capnp::io::Write for ArrayVecWriter<N> {
 }
 
 pub fn encode<T, const N: usize>(
-    build: impl for<'a> FnOnce(&mut T::Builder<'a>),
+    build: impl for<'a> FnOnce(&mut T::Builder<'a>) -> capnp::Result<()>,
 ) -> capnp::Result<ArrayVec<u8, N>>
 where
     T: capnp::traits::Owned,
@@ -100,7 +102,7 @@ where
     let mut capnp_message = Builder::new(allocator);
     {
         let mut root = capnp_message.init_root::<T::Builder<'_>>();
-        build(&mut root);
+        build(&mut root)?;
     }
 
     let mut writer = ArrayVecWriter(ArrayVec::<u8, N>::new());
