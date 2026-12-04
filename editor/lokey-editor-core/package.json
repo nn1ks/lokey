@@ -152,6 +152,7 @@
     "assert-never": "^1.4.0",
     "capnp-es": "^0.0.16",
     "lokey-editor-odyn": "workspace:*",
-    "lucide-solid": "^1.45.0"
+    "lucide-solid": "^1.45.0",
+    "web-serial-polyfill": "^1.0.15"
   }
 }

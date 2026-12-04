@@ -1,5 +1,7 @@
 import { createContext, createSignal, useContext } from "solid-js";
 import type { Accessor, ParentComponent } from "solid-js";
+import { supportsSerial } from "./serial";
+import type { UsbConnectionEvent, UsbDevice, UsbLike } from "./serial";
 
 export type Writer = {
   write: (data: Uint8Array) => Promise<void>;
@@ -12,10 +14,10 @@ export type Reader = {
 export type SerialPortLike = {
   open(options: { baudRate: number }): Promise<void>;
   close(): Promise<void>;
-  addEventListener(type: "disconnect", listener: () => void): void;
-  removeEventListener(type: "disconnect", listener: () => void): void;
-  readable?: ReadableStream<Uint8Array>;
-  writable?: WritableStream<Uint8Array>;
+  addEventListener?(type: "disconnect", listener: () => void): void;
+  removeEventListener?(type: "disconnect", listener: () => void): void;
+  readable?: ReadableStream<Uint8Array> | null;
+  writable?: WritableStream<Uint8Array> | null;
 };
 
 export type ConnectionState =
@@ -32,24 +34,21 @@ export type ConnectionState =
 
 export type ConnectionContextValue = {
   connection: Accessor<ConnectionState>;
-  connect: (port: SerialPortLike) => Promise<void>;
+  connect: (port: SerialPortLike, usbDevice?: UsbDevice) => Promise<void>;
   connectDemo: () => Promise<void>;
   disconnect: () => Promise<void>;
 };
 
 export const ConnectionContext = createContext<ConnectionContextValue>();
 
-const supportsWebSerial = () =>
-  typeof navigator !== "undefined" && "serial" in navigator;
-
 export const ConnectionProvider: ParentComponent = (props) => {
   const [connection, setConnection] = createSignal<ConnectionState>(
-    supportsWebSerial()
-      ? { status: "disconnected" }
-      : { status: "unsupported" },
+    supportsSerial() ? { status: "disconnected" } : { status: "unsupported" },
   );
 
-  const connect = async (port: SerialPortLike) => {
+  let removeConnectionListeners: (() => void) | undefined;
+
+  const connect = async (port: SerialPortLike, usbDevice?: UsbDevice) => {
     await port.open({ baudRate: 115200 });
 
     if (!port.readable) {
@@ -64,15 +63,54 @@ export const ConnectionProvider: ParentComponent = (props) => {
     const reader: ReadableStreamDefaultReader<Uint8Array> =
       port.readable.getReader();
 
-    const handleDisconnect = () => {
-      port.removeEventListener("disconnect", handleDisconnect);
-      writer.releaseLock();
-      // void reader.cancel()
-      reader.releaseLock();
-      setConnection({ status: "disconnected" });
-    };
+    let disconnected = false;
+    let removeUsbDisconnect: (() => void) | undefined;
 
-    port.addEventListener("disconnect", handleDisconnect);
+    function removeListeners() {
+      port.removeEventListener?.("disconnect", handleDisconnect);
+      removeUsbDisconnect?.();
+      removeUsbDisconnect = undefined;
+      removeConnectionListeners = undefined;
+    }
+
+    function handleDisconnect() {
+      if (disconnected) {
+        return;
+      }
+      disconnected = true;
+      removeListeners();
+      try {
+        writer.releaseLock();
+        // void reader.cancel()
+        reader.releaseLock();
+      } catch (cause) {
+        // eslint-disable-next-line no-console
+        console.error("Unable to release the Web Serial streams.", cause);
+      }
+      setConnection({ status: "disconnected" });
+    }
+
+    port.addEventListener?.("disconnect", handleDisconnect);
+
+    if (usbDevice) {
+      const usb = (navigator as Navigator & { usb?: UsbLike }).usb;
+      if (usb) {
+        const handleUsbDisconnect = (event: UsbConnectionEvent) => {
+          if (event.device !== usbDevice) {
+            return;
+          }
+          handleDisconnect();
+        };
+
+        usb.addEventListener("disconnect", handleUsbDisconnect);
+        removeUsbDisconnect = () => {
+          usb.removeEventListener("disconnect", handleUsbDisconnect);
+        };
+      }
+    }
+
+    removeConnectionListeners = removeListeners;
+
     setConnection({ status: "connected", port, writer, reader, isDemo: false });
   };
 
@@ -85,6 +123,7 @@ export const ConnectionProvider: ParentComponent = (props) => {
 
     if (current.status === "connected" && !current.isDemo) {
       try {
+        removeConnectionListeners?.();
         await current.reader.cancel();
         current.writer.releaseLock();
         await current.port.close();
@@ -96,9 +135,7 @@ export const ConnectionProvider: ParentComponent = (props) => {
     }
 
     setConnection(
-      supportsWebSerial()
-        ? { status: "disconnected" }
-        : { status: "unsupported" },
+      supportsSerial() ? { status: "disconnected" } : { status: "unsupported" },
     );
   };
 
