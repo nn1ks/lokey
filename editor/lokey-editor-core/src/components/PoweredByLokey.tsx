@@ -6,7 +6,7 @@ export const PoweredByLokey: Component = () => {
       Powered by{" "}
       <a
         class="
-          text-inherit underline decoration-dashed
+          text-inherit underline decoration-dashed underline-offset-3
           hover:text-neutral-600 dark:hover:text-neutral-400
         "
         href="https://lokey.rs"

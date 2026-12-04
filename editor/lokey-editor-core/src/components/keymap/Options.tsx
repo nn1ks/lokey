@@ -28,7 +28,7 @@ const OptionsButton: Component<ButtonProps> = (props) => {
       type="button"
       class={[
         "w-fit cursor-pointer bg-transparent",
-        "underline decoration-dashed",
+        "underline decoration-dashed underline-offset-3",
         "hover:text-neutral-900 dark:hover:text-neutral-100",
         local.class ?? "",
       ]
