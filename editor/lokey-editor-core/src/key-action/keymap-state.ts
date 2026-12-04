@@ -220,14 +220,23 @@ export class KeymapState {
     const currentAction = this.actionAt(layer, keyIndex);
     action.actionEntryId = currentAction.actionEntryId;
 
-    await this.pushAction(action);
+    // Encode and update the local state synchronously, then update the per-layer action before
+    // awaiting the device. The device write can take a while, but the UI should update
+    // immediately.
+    const pending = this.#encodeAction(action);
 
     if (!Object.is(action, currentAction)) {
       this.#getPerLayerActionAt(keyIndex).setActionOfLayer(layer, action);
     }
+
+    await Promise.all(pending);
   }
 
   async pushAction(action: KeyAction): Promise<void> {
+    await Promise.all(this.#encodeAction(action));
+  }
+
+  #encodeAction(action: KeyAction): Promise<void>[] {
     const pending: Promise<void>[] = [];
 
     const getNextEntryId = () => {
@@ -259,7 +268,7 @@ export class KeymapState {
       }
     });
 
-    await Promise.all(pending);
+    return pending;
   }
 
   async #updateChangedActions() {
