@@ -45,6 +45,32 @@ const appendBytes = (current: Uint8Array, next: Uint8Array) => {
   return result;
 };
 
+/**
+ * Returns the total encoded size in bytes of the Cap'n Proto message at the start of `data`.
+ *
+ * The size is read from the message's segment table, so this works on a partial message as long
+ * as the segment table itself has been received. Returns `undefined` if `data` does not yet
+ * contain enough bytes to read the segment table.
+ */
+const messageSize = (data: Uint8Array): number | undefined => {
+  if (data.byteLength < 8) {
+    return undefined;
+  }
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  // The first word contains the segment count minus one and the size of the first segment.
+  const segmentCount = view.getUint32(0, true) + 1;
+  // The segment table is one u32 per segment plus the segment count, padded to a word.
+  const segmentTableSize = Math.ceil(((1 + segmentCount) * 4) / 8) * 8;
+  if (data.byteLength < segmentTableSize) {
+    return undefined;
+  }
+  let totalWords = 0;
+  for (let i = 0; i < segmentCount; i++) {
+    totalWords += view.getUint32(4 + i * 4, true);
+  }
+  return segmentTableSize + totalWords * 8;
+};
+
 export class MessageManager {
   readonly messages = new PubSub<Message>();
   private readError: unknown = undefined;
@@ -59,23 +85,24 @@ export class MessageManager {
     try {
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       while (true) {
+        // Publish every complete message currently in the buffer. A single read may contain
+        // several messages, or the tail of one message followed by the next.
+        for (;;) {
+          const size = messageSize(buffer);
+          if (size === undefined || buffer.byteLength < size) {
+            break;
+          }
+          const messageBytes = buffer.subarray(0, size);
+          const capnpMessage = new capnp.Message(messageBytes, false);
+          this.messages.publish(capnpMessage.getRoot(Message));
+          buffer = buffer.subarray(size);
+        }
+
         const chunk = await this.transport.read();
         if (!chunk) {
           throw new Error("The Web Serial port closed while reading messages.");
         }
         buffer = appendBytes(buffer, chunk);
-
-        let receivedMessage: Message;
-        try {
-          const capnpMessage = new capnp.Message(buffer, false);
-          receivedMessage = capnpMessage.getRoot(Message);
-        } catch (e) {
-          // A serial read may contain only part of a Cap'n Proto message.
-          continue;
-        }
-
-        buffer = new Uint8Array();
-        this.messages.publish(receivedMessage);
       }
     } catch (cause) {
       this.readError = cause;
