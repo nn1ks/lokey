@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { blogAuthors, blogSource } from "@/lib/source";
+import { blogAuthors, blogSource, getBlogPageImageUrl } from "@/lib/source";
 import { findPost, getPosts } from "@/lib/blog";
 import { getMDXComponents } from "@/components/mdx";
 import {
@@ -14,6 +14,7 @@ import {
   BlogTags,
   BlogTitle,
 } from "@/components/blog";
+import { Metadata } from "next";
 
 export default async function Page(props: PageProps<"/blog/[slug]">) {
   const { slug } = await props.params;
@@ -54,4 +55,20 @@ export function generateStaticParams(): { slug: string }[] {
   return blogSource.getPages().map((page) => ({
     slug: page.slugs[0],
   }));
+}
+
+export async function generateMetadata(
+  props: PageProps<"/blog/[slug]">,
+): Promise<Metadata> {
+  const params = await props.params;
+  const page = blogSource.getPage([params.slug]);
+  if (!page) notFound();
+
+  return {
+    title: `${page.data.title} | Lokey`,
+    description: page.data.description,
+    openGraph: {
+      images: getBlogPageImageUrl(page).url,
+    },
+  };
 }

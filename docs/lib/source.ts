@@ -1,6 +1,11 @@
 import { loader } from "fumadocs-core/source";
 import { lucideIconsPlugin } from "fumadocs-core/source/lucide-icons";
-import { docsContentRoute, docsImageRoute, docsRoute } from "./shared";
+import {
+  blogImageRoute,
+  docsContentRoute,
+  docsImageRoute,
+  docsRoute,
+} from "./shared";
 import { defineCollections, defineDocs } from "fumadocs-mdx/macro";
 import { metaSchema, pageSchema } from "fumadocs-core/source/schema";
 import { blogPageSchema, type BlogAuthor } from "./blog";
@@ -26,7 +31,7 @@ export const source = loader({
 });
 
 export function getPageImageUrl(page: (typeof source)["$inferPage"]) {
-  const segments = [...page.slugs, "image.png"];
+  const segments = [...page.slugs, "image.webp"];
 
   return {
     segments,
@@ -80,3 +85,16 @@ export const blogAuthors: Record<string, BlogAuthor> = {
     image: "https://avatars.githubusercontent.com/u/41170571",
   },
 };
+
+export function getBlogPageImageUrl(page: (typeof blogSource)["$inferPage"]) {
+  const segments = [...page.slugs, "image.webp"];
+
+  return {
+    segments,
+    url:
+      "/" +
+      [page.locale, ...blogImageRoute.split("/"), ...segments]
+        .filter(Boolean)
+        .join("/"),
+  };
+}

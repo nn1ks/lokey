@@ -7,6 +7,7 @@ const config = {
   output: "export",
   reactStrictMode: true,
   images: { unoptimized: true },
+  serverExternalPackages: ["@takumi-rs/core"],
 };
 
 export default withMDX(config);
