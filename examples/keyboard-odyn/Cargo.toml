@@ -21,6 +21,7 @@ defmt = [
     "lokey-led-array/defmt",
     "lokey-mouse/defmt",
     "lokey-nrf/defmt",
+    "lokey-odyn/defmt",
     "lokey-usb/defmt",
     "panic-probe/print-defmt",
 ]
@@ -42,7 +43,7 @@ lokey-layer = { path = "../../crates/lokey-layer" }
 lokey-led-array = { path = "../../crates/lokey-led-array", features = ["ble", "pwm-nrf52840", "odyn"] }
 lokey-mouse = { path = "../../crates/lokey-mouse", features = ["keyboard-actions", "usb", "ble"] }
 lokey-nrf = { path = "../../crates/lokey-nrf", features = ["nrf52840", "usb", "ble"] }
-lokey-odyn = { path = "../../crates/lokey-odyn", features = ["defmt", "component", "usb", "max-payload-size-512"] }
+lokey-odyn = { path = "../../crates/lokey-odyn", features = ["component", "usb", "max-payload-size-512"] }
 lokey-usb = { path = "../../crates/lokey-usb" }
 panic-probe = "1.0.0"
 typenum = { version = "1.19.0", features = ["const-generics"] }
