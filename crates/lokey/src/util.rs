@@ -138,7 +138,9 @@ macro_rules! __debug {
 }
 
 #[doc(inline)]
+pub(crate) use __declare_const_for_feature_group as declare_const_for_feature_group;
+#[doc(inline)]
 pub use {
-    __debug as debug, __declare_const_for_feature_group as declare_const_for_feature_group,
-    __error as error, __info as info, __panic as panic, __unwrap as unwrap, __warn as warn,
+    __debug as debug, __error as error, __info as info, __panic as panic, __unwrap as unwrap,
+    __warn as warn,
 };
