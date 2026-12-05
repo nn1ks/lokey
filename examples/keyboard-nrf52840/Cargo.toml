@@ -37,7 +37,7 @@ embassy-time = "0.5.0"
 lokey = { path = "../../crates/lokey", features = ["internal-receiver-slots-8", "external-receiver-slots-8", "external-observer-slots-8"] }
 lokey-ble = { path = "../../crates/lokey-ble" }
 lokey-blink = { path = "../lokey-blink" }
-lokey-keyboard = { path = "../../crates/lokey-keyboard", features = ["usb", "ble"] }
+lokey-keyboard = { path = "../../crates/lokey-keyboard", features = ["usb", "ble", "usb-ble"] }
 lokey-layer = { path = "../../crates/lokey-layer" }
 lokey-led-array = { path = "../../crates/lokey-led-array", features = ["ble", "pwm-nrf52840"] }
 lokey-mouse = { path = "../../crates/lokey-mouse", features = ["keyboard-actions", "usb", "ble"] }

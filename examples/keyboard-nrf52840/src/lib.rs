@@ -3,12 +3,7 @@
 #[cfg(feature = "defmt")]
 use defmt_rtt as _;
 use embassy_nrf::gpio::{AnyPin, Input, Level, Output, OutputDrive, Pull};
-use embassy_nrf::peripherals::{
-    P0_02, P0_03, P0_09, P0_10, P0_28, P1_11, P1_12, P1_13, P1_14, P1_15,
-};
 use embassy_nrf::pwm::SimplePwm;
-use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-use embassy_sync::mutex::Mutex;
 use embassy_time::Duration;
 use lokey::external::NoMessage;
 use lokey::storage::DefaultStorageConfig;
@@ -17,7 +12,7 @@ use lokey_blink::Blink;
 use lokey_keyboard::switch::IntoSwitch;
 use lokey_keyboard::{
     ActionContainer, DirectPins, DirectPinsConfig, KeyboardReport, KeyboardReportState, Layout,
-    Matrix, MatrixConfig, Scanner,
+    Scanner,
 };
 use lokey_layer::LayerManager;
 use lokey_led_array::pwm::nrf52840::Pwm;
@@ -34,6 +29,8 @@ pub const KEYBOARD_RIGHT_ADDRESS: Address = Address(2);
 pub const NUM_KEYS: usize = 36;
 pub type NumKeys = <typenum::Const<NUM_KEYS> as typenum::ToUInt>::Output;
 
+pub const NUM_LEDS: usize = 5;
+
 #[derive(Default, State)]
 pub struct DefaultState {
     #[state(query)]
@@ -48,7 +45,7 @@ impl Device for KeyboardLeft {
     type Mcu = Nrf;
     type StorageConfig = DefaultStorageConfig;
     type ExternalTransport = lokey_ble::external::Transport<Nrf, KeyboardReport, NoMessage>;
-    type InternalTransport = internal::empty::Transport<Nrf>;
+    type InternalTransport = lokey_ble::internal::CentralTransport<Nrf>;
 
     fn mcu_config() -> <Self::Mcu as lokey::Mcu>::Config {
         Default::default()
@@ -61,35 +58,18 @@ impl Device for KeyboardLeft {
     }
 
     fn external_transport_config() -> <Self::ExternalTransport as external::Transport>::Config {
-        // lokey_usb::external::TransportConfig {
-        //     manufacturer: Some("n1ks"),
-        //     product: Some("keyboard_nrf52840"),
-        //     self_powered: true,
-        //     ..Default::default()
-        // }
         lokey_ble::external::TransportConfig {
-            name: "keyboard",
+            name: "split-keyboard-nrf52840",
             appearance: &appearance::human_interface_device::KEYBOARD,
-            manufacturer: Some("n1ks"),
             min_connection_interval: Some(Duration::from_millis(15)),
             max_connection_interval: Some(Duration::from_millis(30)),
             supervision_timeout: Some(Duration::from_millis(6)),
             ..Default::default()
         }
-        // external::usb_ble::TransportConfig {
-        //     name: "keyboard_nrf52840",
-        //     manufacturer: Some("n1ks"),
-        //     product: Some("keyboard_nrf52840"),
-        //     self_powered: true,
-        //     ..Default::default()
-        // }
     }
 
     fn internal_transport_config() -> <Self::InternalTransport as internal::Transport>::Config {
-        internal::empty::TransportConfig
-        // internal::ble::TransportConfig::Central {
-        //     peripheral_addresses: &[KeyboardRight::DEFAULT_ADDRESS],
-        // }
+        lokey_ble::internal::CentralTransportConfig
     }
 }
 
@@ -109,106 +89,146 @@ impl<S: AnyState, A: ActionContainer<NumChildren = NumKeys>> ComponentSupport<La
     }
 }
 
-impl<S: AnyState> ComponentSupport<Scanner<MatrixConfig, NUM_KEYS>, S> for KeyboardLeft {
-    async fn enable(component: Scanner<MatrixConfig, NUM_KEYS>, context: Context<Self, S>) {
-        let matrix = unsafe {
-            Matrix::new::<NUM_KEYS>(
-                [
-                    Input::new(P0_02::steal().into::<AnyPin>(), Pull::Down)
-                        .into_active_high_switch(),
-                    Input::new(P0_03::steal().into::<AnyPin>(), Pull::Down)
-                        .into_active_high_switch(),
-                    Input::new(P0_28::steal().into::<AnyPin>(), Pull::Down)
-                        .into_active_high_switch(),
-                ],
-                [
-                    Output::new(
-                        P1_12::steal().into::<AnyPin>(),
-                        Level::Low,
-                        OutputDrive::Standard,
-                    )
-                    .into_active_high_switch(),
-                    Output::new(
-                        P1_13::steal().into::<AnyPin>(),
-                        Level::Low,
-                        OutputDrive::Standard,
-                    )
-                    .into_active_high_switch(),
-                    Output::new(
-                        P1_14::steal().into::<AnyPin>(),
-                        Level::Low,
-                        OutputDrive::Standard,
-                    )
-                    .into_active_high_switch(),
-                    Output::new(
-                        P1_15::steal().into::<AnyPin>(),
-                        Level::Low,
-                        OutputDrive::Standard,
-                    )
-                    .into_active_high_switch(),
-                    Output::new(
-                        P0_09::steal().into::<AnyPin>(),
-                        Level::Low,
-                        OutputDrive::Standard,
-                    )
-                    .into_active_high_switch(),
-                    Output::new(
-                        P0_10::steal().into::<AnyPin>(),
-                        Level::Low,
-                        OutputDrive::Standard,
-                    )
-                    .into_active_high_switch(),
-                ],
-            )
+impl<S: AnyState> ComponentSupport<Scanner<DirectPinsConfig, NUM_KEYS>, S> for KeyboardLeft {
+    async fn enable(component: Scanner<DirectPinsConfig, NUM_KEYS>, context: Context<Self, S>) {
+        let input_pins = unsafe {
+            [
+                Input::new(
+                    embassy_nrf::peripherals::P0_19::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P0_21::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P0_23::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P1_03::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P1_00::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P0_22::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P1_04::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P1_02::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P1_01::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P0_10::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P0_09::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P1_06::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P1_13::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P1_10::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P1_11::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P0_02::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P0_28::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+                Input::new(
+                    embassy_nrf::peripherals::P0_29::steal().into::<AnyPin>(),
+                    Pull::Up,
+                )
+                .into_active_low_switch(),
+            ]
         };
-        // let matrix = matrix
-        //     .map::<0, 0, 0>()
-        //     .map::<0, 1, 1>()
-        //     .map::<0, 2, 2>()
-        //     .map::<0, 3, 3>()
-        //     .map::<0, 4, 4>()
-        //     .map::<1, 0, 5>()
-        //     .map::<1, 1, 6>()
-        //     .map::<1, 2, 7>()
-        //     .map::<1, 3, 8>()
-        //     .map::<1, 4, 9>()
-        //     .map::<2, 0, 10>()
-        //     .map::<2, 1, 11>()
-        //     .map::<2, 2, 12>()
-        //     .map::<2, 3, 13>()
-        //     .map::<2, 4, 14>()
-        //     .map::<2, 5, 15>()
-        //     .map::<1, 5, 16>()
-        //     .map::<0, 5, 17>();
-        let matrix = matrix
-            .map_rows_and_cols([0, 1, 2], [0, 1, 2, 3, 4], 0)
-            .map_next::<2, 5>()
-            .map_next::<1, 5>()
-            .map_next::<0, 5>();
-        component.run(matrix, context.as_dyn()).await;
+        let scanner = DirectPins::new::<NUM_KEYS>(input_pins)
+            .map::<0, 4>()
+            .map::<1, 14>()
+            .map::<2, 24>()
+            .map::<3, 3>()
+            .map::<4, 13>()
+            .map::<5, 23>()
+            .map::<6, 2>()
+            .map::<7, 12>()
+            .map::<8, 22>()
+            .map::<9, 1>()
+            .map::<10, 11>()
+            .map::<11, 21>()
+            .map::<12, 0>()
+            .map::<13, 10>()
+            .map::<14, 20>()
+            .map::<15, 30>()
+            .map::<16, 31>()
+            .map::<17, 32>();
+
+        component.run(scanner, context.as_dyn()).await
     }
 }
 
-impl<S: AnyState, H: HookBundle> ComponentSupport<LedArray<4, H>, S> for KeyboardLeft {
-    async fn enable(component: LedArray<4, H>, context: Context<Self, S>) {
+impl<S: AnyState, H: HookBundle> ComponentSupport<LedArray<NUM_LEDS, H>, S> for KeyboardLeft {
+    async fn enable(component: LedArray<NUM_LEDS, H>, context: Context<Self, S>) {
+        let pwm0 = unsafe { embassy_nrf::peripherals::PWM0::steal() };
         let pwm1 = unsafe { embassy_nrf::peripherals::PWM1::steal() };
-        let ch0 = unsafe { embassy_nrf::peripherals::P1_11::steal().into::<AnyPin>() };
-        let ch1 = unsafe { embassy_nrf::peripherals::P0_05::steal().into::<AnyPin>() };
-        let ch2 = unsafe { embassy_nrf::peripherals::P0_04::steal().into::<AnyPin>() };
-        let ch3 = unsafe { embassy_nrf::peripherals::P0_29::steal().into::<AnyPin>() };
-        let simple_pwm = SimplePwm::new_4ch(
-            pwm1,
-            ch0,
-            ch1,
-            ch2,
-            ch3,
-            &embassy_nrf::pwm::SimpleConfig::default(),
-        );
+        let ch0 = unsafe { embassy_nrf::peripherals::P0_30::steal().into::<AnyPin>() };
+        let ch1 = unsafe { embassy_nrf::peripherals::P0_31::steal().into::<AnyPin>() };
+        let ch2 = unsafe { embassy_nrf::peripherals::P0_07::steal().into::<AnyPin>() };
+        let ch3 = unsafe { embassy_nrf::peripherals::P1_09::steal().into::<AnyPin>() };
+        let ch4 = unsafe { embassy_nrf::peripherals::P0_12::steal().into::<AnyPin>() };
+        let pwm_config = embassy_nrf::pwm::SimpleConfig::default();
+        let simple_pwm0 = SimplePwm::new_4ch(pwm0, ch0, ch1, ch2, ch3, &pwm_config);
+        let simple_pwm1 = SimplePwm::new_1ch(pwm1, ch4, &pwm_config);
         // frequency = base clock of NRF52840 / prescaler * max_duty
         // frequency = 16MHz / 1 * 1_000 = 16kHz
         let max_duty = 1_000;
-        let mut pwm = Pwm::<4>::new(simple_pwm, max_duty);
-        let mut channels = pwm.split();
+        let mut led_pwm0 = Pwm::<4>::new(simple_pwm0, max_duty);
+        let mut led_pwm1 = Pwm::<1>::new(simple_pwm1, max_duty);
+        let [channel0, channel1, channel2, channel3] = led_pwm0.split();
+        let [channel4] = led_pwm1.split();
+        let mut channels = [channel0, channel1, channel2, channel3, channel4];
         let channels = channels
             .each_mut()
             .map(|channel| channel as &mut dyn PwmChannel);
@@ -222,8 +242,7 @@ impl Device for KeyboardRight {
     type Mcu = Nrf;
     type StorageConfig = DefaultStorageConfig;
     type ExternalTransport = external::empty::Transport<Nrf>;
-    type InternalTransport = internal::empty::Transport<Nrf>;
-    // type InternalTransport = internal::ble::Transport<Nrf>;
+    type InternalTransport = lokey_ble::internal::PeripheralTransport<Nrf>;
 
     fn mcu_config() -> <Self::Mcu as lokey::Mcu>::Config {
         Default::default()
@@ -240,10 +259,7 @@ impl Device for KeyboardRight {
     }
 
     fn internal_transport_config() -> <Self::InternalTransport as internal::Transport>::Config {
-        internal::empty::TransportConfig
-        // internal::ble::TransportConfig::Peripheral {
-        //     central_address: KeyboardLeft::DEFAULT_ADDRESS,
-        // }
+        lokey_ble::internal::PeripheralTransportConfig
     }
 }
 
@@ -258,40 +274,14 @@ impl<S: AnyState> ComponentSupport<Blink, S> for KeyboardRight {
 impl<S: AnyState> ComponentSupport<Scanner<DirectPinsConfig, NUM_KEYS>, S> for KeyboardRight {
     async fn enable(component: Scanner<DirectPinsConfig, NUM_KEYS>, context: Context<Self, S>) {
         let input_pins = unsafe {
-            [Input::new(P1_11::steal().into::<AnyPin>(), Pull::Up).into_active_low_switch()]
+            [Input::new(
+                embassy_nrf::peripherals::P1_11::steal().into::<AnyPin>(),
+                Pull::Up,
+            )
+            .into_active_low_switch()]
         };
         let scanner = DirectPins::new::<NUM_KEYS>(input_pins).continuous::<18>();
 
         component.run(scanner, context.as_dyn()).await
-    }
-}
-
-pub struct LedAction {
-    pin: Mutex<CriticalSectionRawMutex, Output<'static>>,
-}
-
-impl LedAction {
-    pub const fn new(pin: Output<'static>) -> Self {
-        Self {
-            pin: Mutex::new(pin),
-        }
-    }
-}
-
-impl lokey_keyboard::Action for LedAction {
-    async fn on_press<D, S>(&self, _context: Context<D, S>)
-    where
-        D: Device,
-        S: AnyState,
-    {
-        self.pin.lock().await.set_high();
-    }
-
-    async fn on_release<D, S>(&self, _context: Context<D, S>)
-    where
-        D: Device,
-        S: AnyState,
-    {
-        self.pin.lock().await.set_low();
     }
 }

@@ -2,15 +2,13 @@
 #![no_std]
 
 use embassy_executor::Spawner;
-use keyboard_nrf52840::{DefaultState, KEYBOARD_LEFT_ADDRESS, KeyboardLeft, NUM_KEYS};
+use keyboard_nrf52840::{DefaultState, KEYBOARD_LEFT_ADDRESS, KeyboardLeft, NUM_KEYS, NUM_LEDS};
 use lokey::Context;
-use lokey_blink::Blink;
-use lokey_keyboard::action::{
-    BleClearActive, BleNextProfile, BlePreviousProfile, Layer, NoOp, ToggleExternalTransport,
+use lokey_keyboard::action::NoOp;
+use lokey_keyboard::{DirectPinsConfig, Key, KeyOverride, Scanner, layout};
+use lokey_led_array::{
+    BlePairingHook, BleProfileHook, BootHook, LedArray, default_gamma_correction,
 };
-use lokey_keyboard::{Key, KeyOverride, MatrixConfig, Scanner, layout};
-use lokey_layer::LayerId;
-use lokey_led_array::{BlePairingHook, BleProfileHook, BootHook, LedArray};
 
 fn key_override() -> KeyOverride {
     KeyOverride::new(Key::LShift | Key::A, Key::E)
@@ -21,25 +19,25 @@ async fn main(context: Context<KeyboardLeft, DefaultState>, _spawner: Spawner) {
     let layout = layout!(
         // Layer 0
         [
-            Key::Z,
-            BleClearActive,
-            BleNextProfile,
-            BlePreviousProfile,
-            ToggleExternalTransport(KEYBOARD_LEFT_ADDRESS),
             Key::A,
             Key::B,
             Key::C,
-            Key::LShift,
-            NoOp,
-            Layer::new(LayerId(1)),
-            Layer::new(LayerId(2)),
-            Layer::new(LayerId(3)),
+            Key::D,
+            Key::E,
             NoOp,
             NoOp,
             NoOp,
             NoOp,
             NoOp,
-            Key::A,
+            NoOp,
+            NoOp,
+            NoOp,
+            NoOp,
+            NoOp,
+            NoOp,
+            NoOp,
+            NoOp,
+            NoOp,
             NoOp,
             NoOp,
             NoOp,
@@ -60,12 +58,11 @@ async fn main(context: Context<KeyboardLeft, DefaultState>, _spawner: Spawner) {
         ],
     );
 
-    let scanner = Scanner::<MatrixConfig, NUM_KEYS>::new();
+    let scanner = Scanner::<DirectPinsConfig, NUM_KEYS>::new();
 
     let hooks = (BootHook, BlePairingHook, BleProfileHook);
-    let led_array = LedArray::<4, _>::new(hooks);
+    let led_array =
+        LedArray::<NUM_LEDS, _>::new(hooks).gamma_correction(|v| default_gamma_correction(v) * 0.2);
 
-    context
-        .enable_all((layout, scanner, Blink::new(), led_array))
-        .await;
+    context.enable_all((scanner, layout, led_array)).await;
 }
