@@ -5,6 +5,7 @@ edition = "2024"
 authors = ["Niklas Sauter <niklas@n1ks.net>"]
 repository = "https://github.com/nn1ks/lokey"
 license = "Apache-2.0 OR MIT"
+description = "Keyboard odyn component for the lokey framework"
 categories = ["embedded", "no-std"]
 keywords = ["firmware"]
 rust-version = "1.96"
