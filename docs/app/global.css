@@ -125,6 +125,24 @@ aside#nd-sidebar > div > div > div > p:not(:nth-child(1)) {
   display: none;
 }
 
+.tight-list > :where(p) {
+  margin-bottom: calc(var(--spacing) * 2);
+}
+
+.tight-list > :where(ul) {
+  margin-top: calc(var(--spacing) * 2);
+}
+
+.tight-list :where(li) {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+.tight-list :where(li) :where(ul) {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
 figure.shiki .text-\[0\.8125rem\] {
   font-size: inherit;
 }
