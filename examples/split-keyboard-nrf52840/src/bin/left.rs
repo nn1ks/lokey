@@ -8,7 +8,9 @@ use lokey_keyboard::{DirectPinsConfig, Key, KeyOverride, Scanner, layout};
 use lokey_led_array::{
     BlePairingHook, BleProfileHook, BootHook, LedArray, default_gamma_correction,
 };
-use split_keyboard_nrf52840::{DefaultState, KEYBOARD_LEFT_ADDRESS, KeyboardLeft, NUM_KEYS, NUM_LEDS};
+use split_keyboard_nrf52840::{
+    DefaultState, KEYBOARD_LEFT_ADDRESS, KeyboardLeft, NUM_KEYS, NUM_LEDS,
+};
 
 fn key_override() -> KeyOverride {
     KeyOverride::new(Key::LShift | Key::A, Key::E)
