@@ -39,7 +39,6 @@ impl Device for MyDevice {
     type ExternalTransport = lokey_usb::external::Transport<Nrf, MyMessage, NoMessage>;
     type InternalTransport = lokey::internal::empty::Transport<Nrf>;
 
-    // Optional
     fn mcu_config() -> embassy_nrf::config::Config {
         Default::default()
     }
