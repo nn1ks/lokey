@@ -559,13 +559,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [lokey-blink, split-keyboard-nrf52840, keyboard-rp2040]
+        example: [lokey-blink, split-keyboard-nrf52840, keyboard-rp2040, keyboard-odyn]
         include:
           - example: lokey-blink
             feature_combinations: ";defmt"
           - example: split-keyboard-nrf52840
             feature_combinations: ";defmt"
           - example: keyboard-rp2040
+            feature_combinations: ";defmt"
+          - example: keyboard-odyn
             feature_combinations: ";defmt"
     env:
       FEATURE_COMBINATIONS: "${{ matrix.feature_combinations }}"

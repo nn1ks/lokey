@@ -23,7 +23,8 @@ members = [
 exclude = [
     "examples/lokey-blink",
     "examples/split-keyboard-nrf52840",
-    "examples/keyboard-rp2040"
+    "examples/keyboard-rp2040",
+    "examples/keyboard-odyn",
 ]
 
 [profile.release]
