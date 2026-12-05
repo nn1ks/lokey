@@ -1,6 +1,6 @@
 [package]
 name = "lokey-rp"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 authors = ["Niklas Sauter <niklas@n1ks.net>"]
 repository = "https://github.com/nn1ks/lokey"
@@ -53,8 +53,8 @@ document-features = "0.2.11"
 embassy-executor = "0.10.0"
 embassy-rp = { version = "0.10.0", features = ["critical-section-impl", "time-driver"] }
 embassy-usb = { version = "0.6.0", features = ["usbd-hid"], optional = true }
-lokey = { path = "../lokey" }
-lokey-usb = { path = "../lokey-usb", optional = true }
+lokey = { path = "../lokey", version = "0.1.0" }
+lokey-usb = { path = "../lokey-usb", version = "0.1.0", optional = true }
 typenum = "1.17.0"
 
 [package.metadata.docs.rs]

@@ -1,6 +1,6 @@
 [package]
 name = "lokey-layer"
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 authors = ["Niklas Sauter <niklas@n1ks.net>"]
 repository = "https://github.com/nn1ks/lokey"
@@ -24,7 +24,7 @@ arrayvec = { version = "0.7.6", default-features = false }
 defmt = { version = "1.0.1", optional = true }
 document-features = "0.2.11"
 embassy-sync = "0.8.0"
-lokey = { path = "../lokey" }
+lokey = { path = "../lokey", version = "0.1.0" }
 
 [dev-dependencies]
 critical-section = { version = "1.2.0", features = ["std"] }
