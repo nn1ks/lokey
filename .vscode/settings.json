@@ -4,7 +4,7 @@
   "rust-analyzer.linkedProjects": [
     "Cargo.toml",
     "examples/lokey-blink/Cargo.toml",
-    "examples/keyboard-nrf52840/Cargo.toml",
+    "examples/split-keyboard-nrf52840/Cargo.toml",
     "examples/keyboard-rp2040/Cargo.toml",
   ],
 }

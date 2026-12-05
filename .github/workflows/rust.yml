@@ -559,11 +559,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        example: [lokey-blink, keyboard-nrf52840, keyboard-rp2040]
+        example: [lokey-blink, split-keyboard-nrf52840, keyboard-rp2040]
         include:
           - example: lokey-blink
             feature_combinations: ";defmt"
-          - example: keyboard-nrf52840
+          - example: split-keyboard-nrf52840
             feature_combinations: ";defmt"
           - example: keyboard-rp2040
             feature_combinations: ";defmt"

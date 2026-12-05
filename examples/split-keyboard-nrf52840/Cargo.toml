@@ -1,5 +1,5 @@
 [package]
-name = "keyboard-nrf52840"
+name = "split-keyboard-nrf52840"
 version = "0.0.0"
 edition = "2024"
 

@@ -22,7 +22,7 @@ members = [
 ]
 exclude = [
     "examples/lokey-blink",
-    "examples/keyboard-nrf52840",
+    "examples/split-keyboard-nrf52840",
     "examples/keyboard-rp2040"
 ]
 
